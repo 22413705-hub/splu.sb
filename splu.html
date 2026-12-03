@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPLU 스플루 — 순수 풀잎 안개 &amp; 목욕 리추얼 스마트케어</title>
+  <!-- Pretendard & Noto Sans KR Webfonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS v3 via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F5',
+            sage: {
+              50: '#F2F8F5',
+              100: '#E2F0EA',
+              200: '#C4E0D5',
+              500: '#3D8B76',
+              600: '#2E6F5E',
+              700: '#23574A',
+            },
+            apricot: {
+              50: '#FFF6F0',
+              100: '#FFE8D8',
+              200: '#FFD5BA',
+              300: '#F9BD96',
+              400: '#F2A374',
+              500: '#E88D5A',
+              600: '#D3723E',
+            }
+          },
+          boxShadow: {
+            'soft': '0 6px 24px -6px rgba(46, 111, 94, 0.08), 0 2px 6px -1px rgba(24, 24, 27, 0.04)',
+            'card': '0 10px 30px -10px rgba(28, 25, 23, 0.08)',
+            'phone': '0 25px 70px -15px rgba(20, 24, 22, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.12)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #EFECE6;
+      color: #1F2421;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Custom subtle scrollbar inside phone frame */
+    .app-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .app-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .app-scroll::-webkit-scrollbar-thumb {
+      background: rgba(46, 111, 94, 0.18);
+      border-radius: 9999px;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes mistPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.98); }
+      50% { opacity: 0.85; transform: scale(1.03); }
+    }
+
+    .animate-float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-mist {
+      animation: mistPulse 2.8s ease-in-out infinite;
+    }
+
+    /* Range slider custom styling */
+    input[type="range"].splu-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #E2ECE8;
+      outline: none;
+    }
+
+    input[type="range"].splu-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2E6F5E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(46, 111, 94, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].splu-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].splu-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2E6F5E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(46, 111, 94, 0.35);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-0 sm:p-4 md:p-6">
+
+  <!-- View Mode Switcher Bar -->
+  <div id="viewModeBar" class="w-full max-w-[420px] flex items-center justify-between py-2 sm:py-0 sm:mb-3 px-3 sm:px-0 shrink-0 transition-all duration-300">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sage-600 text-white text-xs font-bold">S</span>
+      <span class="text-xs font-semibold text-stone-700 tracking-tight">SPLU SmartCare · 응축 UX</span>
+    </div>
+    <div class="inline-flex bg-white/85 backdrop-blur border border-stone-200/80 rounded-full p-0.5 shadow-sm">
+      <button
+        id="btnFrameMode"
+        type="button"
+        onclick="setDisplayMode('frame')"
+        class="px-3 py-1 rounded-full text-[11px] font-semibold transition-all bg-sage-600 text-white cursor-pointer"
+      >
+        폰 프레임
+      </button>
+      <button
+        id="btnFullMode"
+        type="button"
+        onclick="setDisplayMode('full')"
+        class="px-3 py-1 rounded-full text-[11px] font-semibold transition-all text-stone-600 hover:text-stone-900 cursor-pointer"
+      >
+        전체 화면
+      </button>
+    </div>
+  </div>
+
+  <!-- Outer Container: Phone Frame or Full Screen -->
+  <div
+    id="appShell"
+    class="w-full max-w-[420px] sm:h-[820px] sm:max-h-[88vh] h-[calc(100dvh-2.75rem)] bg-cream sm:rounded-[40px] sm:border-[8px] sm:border-stone-800 shadow-phone relative flex flex-col overflow-hidden transition-all duration-300"
+  >
+    <!-- Top Status / Notch Strip (visible in phone frame mode) -->
+    <div id="phoneTopBar" class="hidden sm:flex items-center justify-between px-6 pt-3 pb-1.5 bg-cream select-none shrink-0 z-20">
+      <span class="text-[11px] font-semibold text-stone-700">20:10</span>
+      <div class="w-24 h-5 bg-stone-900 rounded-full flex items-center justify-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span>
+        <span class="w-8 h-1 rounded-full bg-stone-700"></span>
+      </div>
+      <div class="flex items-center gap-1.5 text-[11px] font-semibold text-stone-700">
+        <span>무향·안심</span>
+        <span class="w-4 h-2.5 rounded-[3px] border border-stone-700 inline-flex items-center p-[1px]">
+          <span class="w-full h-full bg-sage-600 rounded-[1px]"></span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Scrollable App Viewport -->
+    <main id="appScroll" class="app-scroll flex-1 overflow-y-auto px-4 pt-2 pb-28 space-y-4">
+      <!-- Dynamic view content renders here -->
+    </main>
+
+    <!-- Floating Cart Quick Pill (appears when items exist in cart) -->
+    <button
+      id="floatingCartBtn"
+      type="button"
+      onclick="openCartModal()"
+      class="hidden fixed sm:absolute bottom-20 right-4 z-30 px-3.5 py-2.5 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold shadow-xl flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+    >
+      <span>🛍️</span>
+      <span>장바구니</span>
+      <span id="floatingCartBadge" class="px-1.5 py-0.5 rounded-full bg-apricot-500 text-white text-[10px] font-bold">0</span>
+    </button>
+
+    <!-- Floating Toast Notification inside App Shell -->
+    <div
+      id="toastBanner"
+      class="pointer-events-none fixed sm:absolute bottom-20 left-1/2 -translate-x-1/2 z-40 w-[90%] max-w-[360px] transition-all duration-300 opacity-0 translate-y-3"
+    >
+      <div id="toastInner" class="bg-stone-900/95 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 backdrop-blur">
+        <span id="toastIcon" class="text-base shrink-0">🌿</span>
+        <span id="toastMessage" class="leading-snug">알림 메시지</span>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav
+      aria-label="하단 메뉴"
+      class="shrink-0 bg-white/95 backdrop-blur-md border-t border-stone-200/80 px-1.5 pt-1.5 pb-2.5 sm:pb-3 flex items-center justify-around z-30"
+    >
+      <button
+        type="button"
+        data-nav="home"
+        onclick="navigateTo('home')"
+        class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors cursor-pointer text-sage-700 bg-sage-50"
+      >
+        <span class="text-lg leading-none mb-1">🛁</span>
+        <span class="text-[11px] font-bold">홈</span>
+      </button>
+
+      <button
+        type="button"
+        data-nav="stickers"
+        onclick="navigateTo('stickers')"
+        class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors cursor-pointer text-stone-400 hover:text-stone-700"
+      >
+        <span class="text-lg leading-none mb-1">🌟</span>
+        <span class="text-[11px] font-semibold">스티커</span>
+      </button>
+
+      <button
+        type="button"
+        data-nav="subscription"
+        onclick="navigateTo('subscription')"
+        class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors cursor-pointer text-stone-400 hover:text-stone-700"
+      >
+        <span class="text-lg leading-none mb-1">🍃</span>
+        <span class="text-[11px] font-semibold">구독·구매</span>
+      </button>
+
+      <button
+        type="button"
+        data-nav="care"
+        onclick="navigateTo('care')"
+        class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors cursor-pointer text-stone-400 hover:text-stone-700"
+      >
+        <span class="text-lg leading-none mb-1">💛</span>
+        <span class="text-[11px] font-semibold">석범·케어</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Sheet / Modal Overlay -->
+    <div
+      id="modalBackdrop"
+      onclick="handleBackdropClick(event)"
+      class="hidden fixed sm:absolute inset-0 z-50 bg-stone-900/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div
+        id="modalSheet"
+        class="animate-pop-in w-full max-w-[400px] max-h-[86vh] bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden"
+      >
+        <!-- Modal Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-stone-100 flex items-center justify-between shrink-0 relative">
+          <div class="w-10 h-1 bg-stone-200 rounded-full mx-auto sm:hidden absolute top-2 left-1/2 -translate-x-1/2"></div>
+          <h3 id="modalTitle" class="text-base font-bold text-stone-900">상세 정보</h3>
+          <button
+            type="button"
+            onclick="closeModal()"
+            aria-label="닫기"
+            class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm font-bold cursor-pointer transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+        <!-- Modal Body -->
+        <div id="modalBody" class="p-5 overflow-y-auto app-scroll space-y-4 text-sm text-stone-700">
+          <!-- Dynamic modal content -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * SPLU SmartCare & Bath Ritual App
+     * Condenses brand concept ("아기 피부를 다독이는 순수 풀잎 안개" + "말랑한 실리콘 동물 친구 & 2주 새 초목 밥 리추얼")
+     * with full interactive flows, Tritan indicator simulation, sticker board, subscription configurator, and care guide.
+     */
+
+    // ---------------------------------------------------------
+    // 1. Animal Buddies, Stickers & Shop Catalog
+    // ---------------------------------------------------------
+    const ANIMAL_BUDDIES = {
+      dino: {
+        id: 'dino',
+        name: '공룡 푸리',
+        species: '공룡',
+        tagline: '등 지느러미 엠보싱으로 손끝 촉감을 깨우는 친구',
+        greeting: '까르르! 오늘도 순수 풀잎 안개 준비됐어요. 등 지느러미를 톡톡 만져볼까?',
+        tactileTip: '부드러운 실리콘 등 지느러미를 손가락으로 쓰다듬으며 물방울 놀이를 해보세요.',
+        badgeBg: 'bg-emerald-50 border-emerald-200 text-emerald-900'
+      },
+      whale: {
+        id: 'whale',
+        name: '고래 물방울이',
+        species: '고래',
+        tagline: '둥근 꼬리와 부드러운 곡선으로 안기 좋은 친구',
+        greeting: '첨벙첨벙! 피부가 마시는 욕실 정수기 물이 보글보글 순하게 흐르고 있어요!',
+        tactileTip: '매끄러운 고래 몸통과 둥근 꼬리 끝을 잡고 가볍게 흔들며 거품·안개 놀이를 즐겨보세요.',
+        badgeBg: 'bg-sky-50 border-sky-200 text-sky-900'
+      },
+      rabbit: {
+        id: 'rabbit',
+        name: '토끼 포롱이',
+        species: '토끼',
+        tagline: '긴 귀와 말랑한 치발기 감촉으로 마음을 다독이는 친구',
+        greeting: '깡총! 매운 한약 냄새 대신 순한 풀잎 안개만 남아서 코끝이 편안해요.',
+        tactileTip: '긴 귀와 동봉된 식품등급 실리콘 치발기의 엠보싱 돌기를 아이 손에 쥐여주세요.',
+        badgeBg: 'bg-amber-50 border-amber-200 text-amber-900'
+      },
+      chick: {
+        id: 'chick',
+        name: '병아리 삐약이',
+        species: '병아리',
+        tagline: '따뜻한 햇살 색감과 작은 날개로 첫 목욕을 웃게 하는 친구',
+        greeting: '삐약삐약! 엄마·아빠 손길 따라 오늘도 따스하고 순한 목욕 기억 만들어요!',
+        tactileTip: '작고 앙증맞은 날개 부위를 만지며 “삐약이 날개 인사” 놀이를 해보세요.',
+        badgeBg: 'bg-yellow-50 border-yellow-200 text-yellow-900'
+      }
+    };
+
+    const STICKER_TYPES = [
+      { id: 'mist', label: '순수 풀잎 안개', emoji: '🌿', desc: '무향 초목 수딩 물줄기 완료' },
+      { id: 'buddy', label: '동물 친구 놀이', emoji: '🧸', desc: '말랑 실리콘 친구와 웃으며 목욕' },
+      { id: 'rinse', label: '뚝딱 순한 헹굼', emoji: '💧', desc: '자극 없이 부드럽게 헹굼 완료' },
+      { id: 'moist', label: '보습 촉촉 마무리', emoji: '💛', desc: '목욕 후 피부 장벽 보습 완료' }
+    ];
+
+    const SUBSCRIPTION_CYCLES = [
+      { id: '2w', weeks: 2, label: '2주 주기', desc: '새 초목 밥(티백) 리추얼 동기화' },
+      { id: '3w', weeks: 3, label: '3주 주기', desc: '여유로운 순환 케어 배송' },
+      { id: '4w', weeks: 4, label: '4주 주기', desc: '한 달 단위로 깔끔하게 관리' },
+      { id: '8w', weeks: 8, label: '8주 주기', desc: '2개월 정기 구독 기본 주기' }
+    ];
+
+    const SHOP_PRODUCTS = {
+      sub_2m: {
+        id: 'sub_2m',
+        name: '피부 정수기 2개월 정기구독 필터팩',
+        badge: '정기구독',
+        price: 25900,
+        summary: '고밀도 스펀본드 PLA 생분해 부직포 · 무향 시카·감초·청도 감잎 초목 필터'
+      },
+      starter_49k: {
+        id: 'starter_49k',
+        name: '스플루(SPLU) 키즈 스타터 세트',
+        badge: '풀구성 + 스티커 보드',
+        price: 49000,
+        summary: '트라이탄 하우징 + 실리콘 동물 샤워헤드·치발기 + 초목 필터 + 목욕 스티커 보드'
+      },
+      buddy_extra: {
+        id: 'buddy_extra',
+        name: '말랑 실리콘 동물 헤드 & 치발기 추가',
+        badge: '촉각 놀이',
+        price: 14900,
+        summary: '엠보싱 촉감 설계 식품등급 실리콘 · 좋아하는 동물 친구로 선택 배송'
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 2. Application State with safe persistence
+    // ---------------------------------------------------------
+    const DEFAULT_STATE = {
+      currentTab: 'home',
+      displayMode: 'frame',
+
+      child: {
+        name: '석범',
+        ageText: '만 2세 (26개월)',
+        skinType: '민감·아토피 케어',
+        buddyId: 'dino',
+        lastSkinCondition: '편안함',
+        skinNote: '어제 저녁 석범이 풀잎 안개 목욕 후 밤새 긁적임 없이 잘 잤어요.'
+      },
+
+      waterSim: {
+        flowActive: true,
+        tempC: 38,
+        pressurePct: 65,
+        selectedBuddyTapCount: 1
+      },
+
+      ritual: {
+        isRunning: false,
+        step: 1,
+        step1Checked: true,
+        step2SecondsLeft: 45,
+        step2TimerRunning: false,
+        step3StickerPicked: 'mist',
+        completedTodayCount: 1,
+        daysUntilNewHerbBag: 5,
+        herbCycleTotalDays: 14
+      },
+
+      stickerBoard: {
+        days: [
+          { day: 1, sticker: 'mist', note: '첫날! 석범이가 공룡 지느러미 만지며 웃음', done: true },
+          { day: 2, sticker: 'buddy', note: '치발기 쥐고 차분하게 목욕', done: true },
+          { day: 3, sticker: 'moist', note: '무향이라 코 찡그림 없이 편안', done: true },
+          { day: 4, sticker: 'rinse', note: '물줄기가 부드러워 도망 안 감', done: true },
+          { day: 5, sticker: 'mist', note: '인디케이터 초록빛 확인 후 시작', done: true },
+          { day: 6, sticker: 'buddy', note: '석범이 아빠랑 함께 동물 인사 놀이', done: true },
+          { day: 7, sticker: 'moist', note: '첫째 주 완료! 피부 촉촉 유지', done: true },
+          { day: 8, sticker: 'mist', note: '둘째 주 시작, 풀잎 안개 순함', done: true },
+          { day: 9, sticker: 'buddy', note: '동물 친구랑 물방울 톡톡 놀이', done: true },
+          { day: 10, sticker: null, note: '', done: false },
+          { day: 11, sticker: null, note: '', done: false },
+          { day: 12, sticker: null, note: '', done: false },
+          { day: 13, sticker: null, note: '', done: false },
+          { day: 14, sticker: null, note: '', done: false }
+        ],
+        selectedDay: 10
+      },
+
+      subscription: {
+        active: true,
+        planType: 'sub_2m',
+        cycleId: '8w',
+        buddyId: 'dino',
+        formulaLabel: '무향·무취 순수 초목 수딩 (시카·감초·청도 감잎)',
+        nextDeliveryDate: '2027-01-18',
+        paused: false
+      },
+
+      cart: [
+        {
+          productId: 'sub_2m',
+          qty: 1,
+          cycleId: '8w',
+          buddyId: 'dino'
+        }
+      ],
+
+      orders: [
+        {
+          id: 'SPLU-2026-1120',
+          date: '2026-11-20',
+          title: '스플루(SPLU) 키즈 스타터 세트 (공룡 푸리)',
+          cycleLabel: '8주 주기 연동',
+          total: 49000,
+          status: '배송 완료 · 리추얼 진행 중'
+        }
+      ],
+
+      showEngineeringSpecs: false
+    };
+
+    const STORAGE_KEY = 'splu_smartcare_v3';
+    let state = loadState();
+    let timerIntervalId = null;
+    let toastTimeoutId = null;
+    let pendingCheckoutItems = [];
+    let pendingCheckoutSource = 'cart';
+
+    // ---------------------------------------------------------
+    // 3. Korean Postposition (조사) & Utility Helpers
+    // ---------------------------------------------------------
+    function hasBatchim(word) {
+      const trimmed = String(word || '').trim();
+      if (!trimmed) return false;
+      const lastChar = trimmed[trimmed.length - 1];
+      const code = lastChar.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        return (code - 0xAC00) % 28 !== 0;
+      }
+      return false;
+    }
+
+    function withJosa(rawName, type) {
+      const name = String(rawName || '').trim() || '석범';
+      const batchim = hasBatchim(name);
+      switch (type) {
+        case '이':
+          return batchim ? `${name}이` : name;
+        case '이가':
+          return batchim ? `${name}이가` : `${name}가`;
+        case '은는':
+          return batchim ? `${name}이는` : `${name}는`;
+        case '을를':
+          return batchim ? `${name}이를` : `${name}를`;
+        case '와':
+          return batchim ? `${name}이와` : `${name}와`;
+        case '의':
+          return batchim ? `${name}이의` : `${name}의`;
+        default:
+          return name;
+      }
+    }
+
+    function cloneObj(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function mergeDeep(target, source) {
+      if (!source || typeof source !== 'object') return target;
+      Object.keys(source).forEach(key => {
+        if (Array.isArray(source[key])) {
+          target[key] = source[key].slice();
+        } else if (source[key] && typeof source[key] === 'object' && target[key] && typeof target[key] === 'object') {
+          target[key] = mergeDeep(target[key], source[key]);
+        } else {
+          target[key] = source[key];
+        }
+      });
+      return target;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneObj(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return mergeDeep(cloneObj(DEFAULT_STATE), parsed);
+      } catch (e) {
+        return cloneObj(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota restrictions
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    function getCycleMeta(cycleId) {
+      return SUBSCRIPTION_CYCLES.find(c => c.id === cycleId) || SUBSCRIPTION_CYCLES[3];
+    }
+
+    function computeNextDeliveryDate(weeks) {
+      const base = new Date('2026-12-04T00:00:00');
+      base.setDate(base.getDate() + (Number(weeks) || 8) * 7);
+      const yyyy = base.getFullYear();
+      const mm = String(base.getMonth() + 1).padStart(2, '0');
+      const dd = String(base.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function computeIndicatorMetrics() {
+      const { flowActive, tempC, pressurePct } = state.waterSim;
+      if (!flowActive) {
+        return {
+          stageLabel: '대기 중 (온수를 켜면 용출 시작)',
+          levelPct: 24,
+          chlorineReductionPct: 99.2,
+          colorHex: '#94B8AC',
+          extractionNote: '고밀도 스펀본드 PLA 부직포 티백이 내부 물길에 안전하게 고정되어 있습니다.'
+        };
+      }
+      const tempFactor = Math.max(0, Math.min(1, (tempC - 34) / 7));
+      const pressFactor = Math.max(0.25, Math.min(1, pressurePct / 100));
+      const levelPct = Math.round(58 + tempFactor * 26 + pressFactor * 14);
+      const chlorineReductionPct = (99.1 + tempFactor * 0.7).toFixed(1);
+
+      return {
+        stageLabel: tempC >= 37 && tempC <= 39
+          ? '최적 용출 · 순수 풀잎 안개 활성화'
+          : '정상 용출 · 저자극 초목 수딩 중',
+        levelPct: Math.min(98, levelPct),
+        chlorineReductionPct,
+        colorHex: '#2E6F5E',
+        extractionNote: `투명 트라이탄 하우징 인디케이터가 선명한 초록빛으로 전환되었습니다. 수압 ${pressurePct}%에서도 6줄 열 봉합 부직포가 안정적으로 유효 성분을 용출합니다.`
+      };
+    }
+
+    // ---------------------------------------------------------
+    // 4. Display Mode, Navigation, Toast & Modal
+    // ---------------------------------------------------------
+    function setDisplayMode(mode) {
+      state.displayMode = mode;
+      saveState();
+
+      const viewBar = document.getElementById('viewModeBar');
+      const shell = document.getElementById('appShell');
+      const topBar = document.getElementById('phoneTopBar');
+      const btnFrame = document.getElementById('btnFrameMode');
+      const btnFull = document.getElementById('btnFullMode');
+      if (!shell || !topBar || !btnFrame || !btnFull) return;
+
+      if (mode === 'full') {
+        if (viewBar) {
+          viewBar.classList.remove('max-w-[420px]');
+          viewBar.classList.add('max-w-3xl');
+        }
+        shell.classList.remove('max-w-[420px]', 'sm:h-[820px]', 'sm:max-h-[88vh]', 'sm:rounded-[40px]', 'sm:border-[8px]', 'sm:border-stone-800', 'shadow-phone');
+        shell.classList.add('max-w-3xl', 'sm:h-[calc(100dvh-5.5rem)]', 'h-[calc(100dvh-2.75rem)]', 'sm:rounded-3xl', 'border', 'border-stone-200', 'shadow-card');
+        topBar.classList.remove('sm:flex');
+        topBar.classList.add('hidden');
+        btnFull.className = 'px-3 py-1 rounded-full text-[11px] font-semibold transition-all bg-sage-600 text-white cursor-pointer';
+        btnFrame.className = 'px-3 py-1 rounded-full text-[11px] font-semibold transition-all text-stone-600 hover:text-stone-900 cursor-pointer';
+      } else {
+        if (viewBar) {
+          viewBar.classList.remove('max-w-3xl');
+          viewBar.classList.add('max-w-[420px]');
+        }
+        shell.classList.remove('max-w-3xl', 'sm:h-[calc(100dvh-5.5rem)]', 'sm:rounded-3xl', 'border', 'border-stone-200', 'shadow-card');
+        shell.classList.add('w-full', 'max-w-[420px]', 'sm:h-[820px]', 'sm:max-h-[88vh]', 'h-[calc(100dvh-2.75rem)]', 'sm:rounded-[40px]', 'sm:border-[8px]', 'sm:border-stone-800', 'shadow-phone');
+        topBar.classList.remove('hidden');
+        topBar.classList.add('hidden', 'sm:flex');
+        btnFrame.className = 'px-3 py-1 rounded-full text-[11px] font-semibold transition-all bg-sage-600 text-white cursor-pointer';
+        btnFull.className = 'px-3 py-1 rounded-full text-[11px] font-semibold transition-all text-stone-600 hover:text-stone-900 cursor-pointer';
+      }
+    }
+
+    function navigateTo(tabName) {
+      state.currentTab = tabName;
+      saveState();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-nav') === tabName;
+        if (isActive) {
+          btn.className = 'nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors cursor-pointer text-sage-700 bg-sage-50';
+          const labelSpan = btn.querySelectorAll('span')[1];
+          if (labelSpan) labelSpan.classList.replace('font-semibold', 'font-bold');
+        } else {
+          btn.className = 'nav-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors cursor-pointer text-stone-400 hover:text-stone-700';
+          const labelSpan = btn.querySelectorAll('span')[1];
+          if (labelSpan) labelSpan.classList.replace('font-bold', 'font-semibold');
+        }
+      });
+
+      const scrollContainer = document.getElementById('appScroll');
+      if (scrollContainer) scrollContainer.scrollTop = 0;
+
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      const container = document.getElementById('appScroll');
+      if (!container) return;
+
+      switch (state.currentTab) {
+        case 'stickers':
+          container.innerHTML = renderStickersView();
+          break;
+        case 'subscription':
+          container.innerHTML = renderSubscriptionView();
+          break;
+        case 'care':
+          container.innerHTML = renderCareView();
+          break;
+        case 'home':
+        default:
+          container.innerHTML = renderHomeView();
+          break;
+      }
+
+      updateFloatingCartBadge();
+    }
+
+    function updateFloatingCartBadge() {
+      const btn = document.getElementById('floatingCartBtn');
+      const badge = document.getElementById('floatingCartBadge');
+      if (!btn || !badge) return;
+
+      const totalQty = (state.cart || []).reduce((sum, item) => sum + item.qty, 0);
+      if (totalQty > 0 && state.currentTab !== 'subscription') {
+        btn.classList.remove('hidden');
+        badge.textContent = String(totalQty);
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function showToast(message, icon = '🌿') {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      const iconEl = document.getElementById('toastIcon');
+      if (!banner || !msgEl || !iconEl) return;
+
+      msgEl.textContent = message;
+      iconEl.textContent = icon;
+      banner.classList.remove('opacity-0', 'translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeoutId) clearTimeout(toastTimeoutId);
+      toastTimeoutId = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', 'translate-y-3');
+      }, 2400);
+    }
+
+    function openModal(title, bodyHtml) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const titleEl = document.getElementById('modalTitle');
+      const bodyEl = document.getElementById('modalBody');
+      if (!backdrop || !titleEl || !bodyEl) return;
+
+      titleEl.textContent = title;
+      bodyEl.innerHTML = bodyHtml;
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+
+    function handleBackdropClick(event) {
+      if (event.target && event.target.id === 'modalBackdrop') {
+        closeModal();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. VIEW 1: 홈 (Home — Pure Herb Mist, Buddy & Ritual)
+    // ---------------------------------------------------------
+    function renderHomeView() {
+      const buddy = ANIMAL_BUDDIES[state.child.buddyId] || ANIMAL_BUDDIES.dino;
+      const ind = computeIndicatorMetrics();
+      const earnedCount = state.stickerBoard.days.filter(d => d.done).length;
+      const cycleMeta = getCycleMeta(state.subscription.cycleId);
+
+      return `
+        <!-- Condensed Brand Essence Banner -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sage-50 text-sage-700 text-[11px] font-semibold mb-1.5">
+                <span>🌿</span>
+                <span>아기 피부를 다독이는 순수 풀잎 안개</span>
+              </div>
+              <h1 class="text-[17px] font-bold text-stone-900 leading-snug">
+                ${escapeHtml(withJosa(state.child.name, '이가'))} 먼저 웃는 첫 목욕 기억,<br/>
+                <span class="text-sage-700">스플루(SPLU)</span> 목욕 리추얼
+              </h1>
+            </div>
+            <button
+              type="button"
+              onclick="openChildProfileModal()"
+              class="shrink-0 px-3 py-1.5 rounded-2xl bg-cream hover:bg-stone-100 border border-stone-200/80 text-left transition-colors cursor-pointer"
+            >
+              <div class="text-[11px] font-bold text-stone-800">${escapeHtml(withJosa(state.child.name, '이'))} · ${escapeHtml(state.child.ageText.split(' ')[0] + ' ' + (state.child.ageText.split(' ')[1] || ''))}</div>
+              <div class="text-[10px] text-sage-700 font-medium">프로필 변경 ▸</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Interactive Animal Shower Buddy Card -->
+        <section class="rounded-3xl p-4 border ${buddy.badgeBg} shadow-soft transition-all">
+          <div class="flex items-center gap-3.5">
+            <button
+              type="button"
+              onclick="tapAnimalBuddy()"
+              aria-label="동물 친구 터치하기"
+              class="w-16 h-16 rounded-2xl bg-white/90 shadow-sm flex items-center justify-center text-3xl shrink-0 animate-float-slow cursor-pointer active:scale-95 transition-transform border border-white"
+            >
+              ${getBuddyEmoji(buddy.id)}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide opacity-80">${escapeHtml(withJosa(state.child.name, '의'))} 목욕 친구 · ${buddy.species}</span>
+                <button
+                  type="button"
+                  onclick="openBuddyPickerModal()"
+                  class="text-[11px] font-bold underline underline-offset-2 opacity-85 hover:opacity-100 cursor-pointer"
+                >
+                  친구 바꾸기
+                </button>
+              </div>
+              <p class="text-sm font-bold mt-0.5">${buddy.name}</p>
+              <p id="buddySpeechBubble" class="text-xs leading-relaxed mt-1 opacity-95">
+                “${buddy.greeting}”
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Tritan Color-Change Indicator Card -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: ${ind.colorHex}"></span>
+                <h2 class="text-sm font-bold text-stone-900">용출·탈염소 변색 인디케이터</h2>
+              </div>
+              <p class="text-[11px] text-stone-500 mt-0.5">투명 트라이탄 하우징 · 무향 시카·감초·청도 감잎</p>
+            </div>
+            <button
+              type="button"
+              onclick="openFilterProofModal()"
+              class="px-2.5 py-1.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            >
+              내구성·원리 보기
+            </button>
+          </div>
+
+          <!-- Visual Tritan Indicator Tube -->
+          <div class="bg-cream rounded-2xl p-3 border border-stone-200/60">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-bold text-stone-800">${ind.stageLabel}</span>
+              <span class="font-bold text-sage-700">용출 지수 ${ind.levelPct}% · 탈염소 ${ind.chlorineReductionPct}%</span>
+            </div>
+            <div class="w-full h-5 rounded-full bg-white border border-stone-200 p-0.5 overflow-hidden relative">
+              <div
+                class="h-full rounded-full transition-all duration-300 flex items-center justify-end pr-2"
+                style="width: ${ind.levelPct}%; background: linear-gradient(90deg, #CBE3D9 0%, ${ind.colorHex} 100%);"
+              >
+                <span class="w-2 h-2 rounded-full bg-white/80"></span>
+              </div>
+            </div>
+            <p class="text-[11px] text-stone-600 mt-2 leading-relaxed">
+              ${ind.extractionNote}
+            </p>
+          </div>
+
+          <!-- Interactive Water Controls -->
+          <div class="space-y-2.5 pt-0.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-stone-700">온수 설정: <strong class="text-sage-700">${state.waterSim.tempC}°C</strong></span>
+              <button
+                type="button"
+                onclick="toggleWaterFlow()"
+                class="px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  state.waterSim.flowActive
+                    ? 'bg-sage-600 text-white'
+                    : 'bg-stone-200 text-stone-700'
+                }"
+              >
+                ${state.waterSim.flowActive ? '🚿 물줄기 흐르는 중 (끄기)' : '💧 온수 틀기'}
+              </button>
+            </div>
+            <input
+              type="range"
+              min="35"
+              max="41"
+              step="1"
+              value="${state.waterSim.tempC}"
+              oninput="updateWaterTemp(this.value)"
+              aria-label="온수 온도 조절"
+              class="w-full splu-slider"
+            />
+            <div class="flex justify-between text-[10px] text-stone-400">
+              <span>35°C (미지근)</span>
+              <span>38°C (아기 권장 온수)</span>
+              <span>41°C</span>
+            </div>
+
+            <div class="pt-1">
+              <div class="flex items-center justify-between text-xs font-semibold text-stone-700 mb-1">
+                <span>수압 밸런스</span>
+                <span class="text-sage-700">${state.waterSim.pressurePct}%</span>
+              </div>
+              <input
+                type="range"
+                min="25"
+                max="100"
+                step="5"
+                value="${state.waterSim.pressurePct}"
+                oninput="updateWaterPressure(this.value)"
+                aria-label="수압 조절"
+                class="w-full splu-slider"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Multi-Step Guided Bath Ritual Card -->
+        <section id="ritualSection" class="bg-white rounded-3xl p-4 border border-apricot-200/80 shadow-soft space-y-3.5">
+          ${renderRitualModule()}
+        </section>
+
+        <!-- Quick Status Summary Strip -->
+        <section class="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onclick="navigateTo('stickers')"
+            class="bg-white hover:bg-apricot-50/50 rounded-2xl p-3.5 border border-stone-200/70 text-left transition-colors cursor-pointer shadow-soft"
+          >
+            <div class="text-[11px] text-stone-500 font-medium">새 초목 밥 교체까지</div>
+            <div class="text-lg font-bold text-apricot-600 mt-0.5">D-${state.ritual.daysUntilNewHerbBag}일</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">스티커 ${earnedCount}/14칸 채움 ▸</div>
+          </button>
+
+          <button
+            type="button"
+            onclick="navigateTo('subscription')"
+            class="bg-white hover:bg-sage-50/60 rounded-2xl p-3.5 border border-stone-200/70 text-left transition-colors cursor-pointer shadow-soft"
+          >
+            <div class="text-[11px] text-stone-500 font-medium">피부 정수기 구독 (${cycleMeta.label})</div>
+            <div class="text-sm font-bold text-sage-700 mt-1">
+              ${state.subscription.paused ? '일시정지 중' : `${cycleMeta.label} 배송 예정`}
+            </div>
+            <div class="text-[11px] text-stone-600 mt-1">주기 설정·구매 ▸</div>
+          </button>
+        </section>
+      `;
+    }
+
+    function renderRitualModule() {
+      const r = state.ritual;
+      const buddy = ANIMAL_BUDDIES[state.child.buddyId] || ANIMAL_BUDDIES.dino;
+
+      if (!r.isRunning) {
+        return `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-apricot-100 text-apricot-600 text-[11px] font-bold mb-1">
+                3단계 가이드 리추얼
+              </span>
+              <h2 class="text-base font-bold text-stone-900">오늘의 목욕 리추얼 시작하기</h2>
+              <p class="text-xs text-stone-600 mt-1 leading-relaxed">
+                무향 풀잎 안개 확인 → 말랑한 ${buddy.species} 친구 놀이 → 칭찬 스티커 붙이기까지 한 번에 이어가 보세요.
+              </p>
+            </div>
+            <span class="text-2xl">🛁</span>
+          </div>
+          <button
+            type="button"
+            onclick="startGuidedRitual()"
+            class="w-full py-3.5 px-4 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-sage-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>오늘의 목욕 리추얼 시작하기</span>
+            <span>→</span>
+          </button>
+        `;
+      }
+
+      const progressPercent = r.step === 1 ? 33 : r.step === 2 ? 66 : 100;
+
+      return `
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-sage-600 text-white text-[11px] font-bold">
+              STEP ${r.step} / 3
+            </span>
+            <span class="text-xs font-bold text-stone-800">
+              ${r.step === 1 ? '수질 & 무향 풀잎 안개 체크' : r.step === 2 ? '말랑 실리콘 동물·치발기 놀이' : '칭찬 스티커 & 2주 초목 밥'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onclick="cancelGuidedRitual()"
+            class="text-xs text-stone-400 hover:text-stone-700 font-medium cursor-pointer"
+          >
+            닫기
+          </button>
+        </div>
+
+        <div class="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
+          <div class="h-full bg-sage-600 transition-all duration-300" style="width: ${progressPercent}%"></div>
+        </div>
+
+        ${r.step === 1 ? `
+          <div class="bg-sage-50/80 rounded-2xl p-3.5 space-y-2.5 border border-sage-200/60">
+            <p class="text-xs font-bold text-sage-800">1단계 · 자극 없는 순수 풀잎 안개 확인</p>
+            <p class="text-xs text-stone-700 leading-relaxed">
+              현재 온수 <strong>${state.waterSim.tempC}°C</strong>, 무향·무취 순수 초목(시카·감초·청도 감잎) 수딩 상태입니다. 매운 한약 냄새 걱정 없이 ${escapeHtml(withJosa(state.child.name, '이'))} 피부를 부드럽게 감싸요.
+            </p>
+            <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                ${r.step1Checked ? 'checked' : ''}
+                onchange="toggleStep1Checked(this.checked)"
+                class="w-4 h-4 rounded accent-sage-600 cursor-pointer"
+              />
+              <span class="text-xs font-semibold text-stone-800">물 온도와 순수 풀잎 안개 분사를 확인했어요</span>
+            </label>
+          </div>
+          <button
+            type="button"
+            onclick="goToRitualStep(2)"
+            class="w-full py-3 px-4 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-xs transition-colors cursor-pointer"
+          >
+            다음 단계: ${buddy.name}와 인사하기 →
+          </button>
+        ` : ''}
+
+        ${r.step === 2 ? `
+          <div class="bg-apricot-50/80 rounded-2xl p-3.5 space-y-2.5 border border-apricot-200/70">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-stone-900">2단계 · ${buddy.name} &amp; 치발기 놀이</span>
+              <span class="text-xs font-bold text-apricot-600">${r.step2SecondsLeft}초 놀이 가이드</span>
+            </div>
+            <p class="text-xs text-stone-700 leading-relaxed">${buddy.tactileTip}</p>
+            <div class="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onclick="togglePlayTimer()"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  r.step2TimerRunning
+                    ? 'bg-stone-800 text-white'
+                    : 'bg-apricot-500 hover:bg-apricot-600 text-white'
+                }"
+              >
+                ${r.step2TimerRunning ? '일시정지' : '놀이 타이머 시작'}
+              </button>
+              <button
+                type="button"
+                onclick="openBuddyPickerModal()"
+                class="px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
+              >
+                동물 친구 변경
+              </button>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="goToRitualStep(1)"
+              class="px-4 py-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs cursor-pointer"
+            >
+              ← 이전
+            </button>
+            <button
+              type="button"
+              onclick="goToRitualStep(3)"
+              class="flex-1 py-3 px-4 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-xs transition-colors cursor-pointer"
+            >
+              다음 단계: 목욕 후 피부 보습 &amp; 칭찬 스티커 →
+            </button>
+          </div>
+        ` : ''}
+
+        ${r.step === 3 ? `
+          <div class="bg-cream rounded-2xl p-3.5 space-y-3 border border-stone-200/80">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-stone-900">3단계 · 오늘의 칭찬 스티커 고르기</span>
+              <span class="text-[11px] font-semibold text-sage-700">새 초목 밥 D-${r.daysUntilNewHerbBag}일</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${STICKER_TYPES.map(st => {
+                const selected = r.step3StickerPicked === st.id;
+                return `
+                  <button
+                    type="button"
+                    onclick="selectRitualSticker('${st.id}')"
+                    class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                      selected
+                        ? 'bg-sage-50 border-sage-600 ring-1 ring-sage-600'
+                        : 'bg-white border-stone-200 hover:border-stone-300'
+                    }"
+                  >
+                    <span class="text-lg">${st.emoji}</span>
+                    <span class="text-xs font-bold text-stone-800">${st.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="goToRitualStep(2)"
+              class="px-4 py-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs cursor-pointer"
+            >
+              ← 이전
+            </button>
+            <button
+              type="button"
+              onclick="completeGuidedRitual()"
+              class="flex-1 py-3 px-4 rounded-2xl bg-apricot-500 hover:bg-apricot-600 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+            >
+              리추얼 완료 &amp; 스티커 보드 기록 ✨
+            </button>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 6. VIEW 2: 스티커 보드 (2주 새 초목 밥 리추얼)
+    // ---------------------------------------------------------
+    function renderStickersView() {
+      const board = state.stickerBoard;
+      const days = board.days || [];
+      const earnedCount = days.filter(d => d.done).length;
+      const totalDays = days.length || 14;
+      const progressPct = Math.round((earnedCount / totalDays) * 100);
+      const selectedDayObj = days.find(d => d.day === board.selectedDay) || days[0];
+      const buddy = ANIMAL_BUDDIES[state.child.buddyId] || ANIMAL_BUDDIES.dino;
+      const cycleMeta = getCycleMeta(state.subscription.cycleId);
+      const isCycleReady = earnedCount >= totalDays || state.ritual.daysUntilNewHerbBag <= 0;
+
+      return `
+        <!-- Ritual Header Card -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-apricot-100 text-apricot-600 text-[11px] font-bold">
+              2주 가족 목욕 의식 (Ritual)
+            </span>
+            <span class="text-xs font-bold text-sage-700">새 초목 밥 D-${state.ritual.daysUntilNewHerbBag}일</span>
+          </div>
+          <h1 class="text-base font-bold text-stone-900 leading-snug">
+            ${escapeHtml(withJosa(state.child.name, '이'))} &amp; ${buddy.name}의<br/>
+            목욕 친구 기억 &amp; 칭찬 스티커 보드
+          </h1>
+          <p class="text-xs text-stone-600 leading-relaxed">
+            즐겁게 목욕을 마친 날 스티커를 붙여보세요. 14칸이 채워지는 2주 주기는 <strong class="text-stone-800">“${buddy.species} 친구에게 새 초목 밥(티백)을 갈아주는 날”</strong>로 이어집니다.
+          </p>
+
+          <div class="pt-1">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-stone-700">리추얼 달성률</span>
+              <span class="font-bold text-sage-700">${earnedCount} / ${totalDays}일 (${progressPct}%)</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-cream border border-stone-200 overflow-hidden p-0.5">
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                style="width: ${progressPct}%; background: linear-gradient(90deg, #438E79 0%, #E88D5A 100%);"
+              ></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14-Day Sticker Grid -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-stone-900">14일 스티커 보드 (날짜를 터치해 기록)</h2>
+            <span class="text-[11px] text-stone-400">선택: ${selectedDayObj.day}일차</span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5">
+            ${days.map(d => {
+              const st = STICKER_TYPES.find(s => s.id === d.sticker);
+              const isSelected = d.day === selectedDayObj.day;
+              return `
+                <button
+                  type="button"
+                  onclick="selectStickerDay(${d.day})"
+                  class="aspect-square rounded-2xl border flex flex-col items-center justify-center p-1 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-sage-600 ring-2 ring-sage-600/25 bg-sage-50/70'
+                      : d.done
+                        ? 'border-apricot-200 bg-apricot-50/60 hover:border-apricot-400'
+                        : 'border-dashed border-stone-300 bg-cream hover:border-sage-400'
+                  }"
+                >
+                  <span class="text-[10px] font-bold ${d.done ? 'text-stone-700' : 'text-stone-400'}">${d.day}일</span>
+                  <span class="text-base leading-none mt-0.5">${d.done && st ? st.emoji : '·'}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Selected Day Detail & Sticker Picker -->
+          <div class="bg-cream rounded-2xl p-3.5 border border-stone-200/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-stone-900">${selectedDayObj.day}일차 목욕 기록</span>
+              <span class="text-[11px] font-semibold ${selectedDayObj.done ? 'text-sage-700' : 'text-stone-400'}">
+                ${selectedDayObj.done ? '스티커 부착 완료' : '스티커를 골라 붙여주세요'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              ${STICKER_TYPES.map(st => {
+                const isPicked = selectedDayObj.sticker === st.id && selectedDayObj.done;
+                return `
+                  <button
+                    type="button"
+                    onclick="assignStickerToDay(${selectedDayObj.day}, '${st.id}')"
+                    class="p-2 rounded-xl border text-left flex items-center gap-2 transition-all cursor-pointer ${
+                      isPicked
+                        ? 'bg-sage-600 text-white border-sage-600'
+                        : 'bg-white text-stone-800 border-stone-200 hover:border-sage-400'
+                    }"
+                  >
+                    <span class="text-base">${st.emoji}</span>
+                    <span class="text-[11px] font-bold truncate">${st.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div>
+              <label for="dayNoteInput" class="block text-[11px] font-semibold text-stone-600 mb-1">
+                ${escapeHtml(withJosa(state.child.name, '이'))} 목욕 기억 메모
+              </label>
+              <input
+                id="dayNoteInput"
+                type="text"
+                value="${escapeAttr(selectedDayObj.note || '')}"
+                onchange="updateDayNote(${selectedDayObj.day}, this.value)"
+                placeholder="예: 오늘도 웃으며 물방울 만지며 목욕했어요"
+                class="w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-sage-600"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2-Week Herb Bag Ritual Renewal Card -->
+        <section class="rounded-3xl p-4 border shadow-soft space-y-2.5 ${
+          isCycleReady
+            ? 'bg-apricot-50 border-apricot-300'
+            : 'bg-white border-stone-200/70'
+        }">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-stone-900">
+                ${buddy.species} 친구에게 새 초목 밥 갈아주기
+              </h3>
+              <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">
+                현재 구독주기: <strong>${cycleMeta.label}</strong> (${state.subscription.nextDeliveryDate} 배송 예정). 2주 리추얼을 새로 시작하면 스티커 보드와 카운트다운이 산뜻하게 초기화됩니다.
+              </p>
+            </div>
+            <span class="text-2xl">${getBuddyEmoji(buddy.id)}</span>
+          </div>
+
+          <button
+            type="button"
+            onclick="renewHerbBagCycle()"
+            class="w-full py-3 px-4 rounded-2xl font-bold text-xs transition-colors cursor-pointer ${
+              isCycleReady
+                ? 'bg-apricot-500 hover:bg-apricot-600 text-white shadow-sm'
+                : 'bg-sage-50 hover:bg-sage-100 text-sage-800 border border-sage-200'
+            }"
+          >
+            ${isCycleReady ? '새 초목 밥(티백) 교체 완료 &amp; 새 2주 시작하기 🌿' : '새 초목 밥으로 교체하고 2주 리추얼 새로 시작'}
+          </button>
+        </section>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 7. VIEW 3: 구독·구매 (Subscription Cycle, Cart & Checkout)
+    // ---------------------------------------------------------
+    function renderSubscriptionView() {
+      const sub = state.subscription;
+      const buddy = ANIMAL_BUDDIES[sub.buddyId] || ANIMAL_BUDDIES.dino;
+      const cycleMeta = getCycleMeta(sub.cycleId);
+      const cartTotalCount = state.cart.reduce((sum, item) => sum + item.qty, 0);
+
+      return `
+        <!-- Positioning Banner -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-sage-50 text-sage-700 text-[11px] font-bold">
+              피부가 마시는 욕실 정수기 구독
+            </span>
+            <button
+              type="button"
+              onclick="openCartModal()"
+              class="px-3 py-1 rounded-full bg-stone-900 text-white text-[11px] font-bold cursor-pointer"
+            >
+              장바구니 (${cartTotalCount})
+            </button>
+          </div>
+          <h1 class="text-base font-bold text-stone-900 leading-snug">
+            마시는 정수기만큼 중요한<br/>
+            ${escapeHtml(withJosa(state.child.name, '이'))} 피부를 위한 욕실 수질 케어
+          </h1>
+          <p class="text-xs text-stone-600 leading-relaxed">
+            성인보다 얇은 민감 피부는 샤워 물에 매일 닿습니다. 구독주기를 자유롭게 맞추고 장바구니에 담아 바로 주문해 보세요.
+          </p>
+        </section>
+
+        <!-- Subscription Cycle Selector (2주 / 3주 / 4주 / 8주) -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-stone-900">구독주기 설정</h2>
+            <span class="text-xs font-bold text-sage-700">다음 배송: ${sub.nextDeliveryDate}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${SUBSCRIPTION_CYCLES.map(c => {
+              const selected = sub.cycleId === c.id;
+              return `
+                <button
+                  type="button"
+                  onclick="selectSubscriptionCycle('${c.id}')"
+                  class="p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                    selected
+                      ? 'bg-sage-50 border-sage-600 ring-2 ring-sage-600/20'
+                      : 'bg-cream border-stone-200 hover:border-stone-300'
+                  }"
+                >
+                  <div class="text-xs font-bold text-stone-900">${c.label}</div>
+                  <div class="text-[11px] text-stone-600 mt-0.5 leading-snug">${c.desc}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- Plan & Product Cards with Add-to-Cart & Direct Buy -->
+        <section class="space-y-2.5">
+          ${Object.values(SHOP_PRODUCTS).map(prod => {
+            const isSelectedPlan = sub.planType === prod.id;
+            return `
+              <div class="bg-white rounded-3xl p-4 border ${
+                isSelectedPlan ? 'border-sage-600 ring-1 ring-sage-600/20' : 'border-stone-200/70'
+              } shadow-soft space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="inline-block px-2 py-0.5 rounded-full bg-apricot-100 text-apricot-600 text-[10px] font-bold mb-1">
+                      ${prod.badge} · ${cycleMeta.label}
+                    </span>
+                    <h3 class="text-sm font-bold text-stone-900">${prod.name}</h3>
+                    <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">${prod.summary}</p>
+                  </div>
+                  <span class="text-sm font-bold text-stone-900 shrink-0">₩${prod.price.toLocaleString()}</span>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onclick="addToCart('${prod.id}')"
+                    class="flex-1 py-2.5 px-3 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-800 border border-sage-200 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    + 장바구니 담기
+                  </button>
+                  <button
+                    type="button"
+                    onclick="buyNowSingle('${prod.id}')"
+                    class="flex-1 py-2.5 px-3 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    바로 구매하기
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <!-- Buddy Configurator & Orders Entry -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-stone-900">함께 갈 동물 친구 (${buddy.name})</h2>
+            <button
+              type="button"
+              onclick="openOrdersModal()"
+              class="text-xs font-bold text-sage-700 underline underline-offset-2 cursor-pointer"
+            >
+              주문내역 (${state.orders.length}) ▸
+            </button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5">
+            ${Object.values(ANIMAL_BUDDIES).map(b => {
+              const active = sub.buddyId === b.id;
+              return `
+                <button
+                  type="button"
+                  onclick="selectSubBuddy('${b.id}')"
+                  class="py-2 px-1 rounded-2xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-sage-50 border-sage-600 text-sage-800 font-bold'
+                      : 'bg-cream border-stone-200 text-stone-600'
+                  }"
+                >
+                  <span class="text-xl">${getBuddyEmoji(b.id)}</span>
+                  <span class="text-[11px]">${b.species}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-stone-100">
+            <div>
+              <div class="text-xs font-bold text-stone-800">구독 상태: ${sub.paused ? '일시정지됨' : `정상 이용 중 (${cycleMeta.label})`}</div>
+              <div class="text-[11px] text-stone-500">다음 배송 예정일: ${sub.nextDeliveryDate}</div>
+            </div>
+            <button
+              type="button"
+              onclick="togglePauseSubscription()"
+              class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                sub.paused
+                  ? 'bg-sage-600 text-white border-sage-600'
+                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
+              }"
+            >
+              ${sub.paused ? '구독 재개하기' : '일시정지'}
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 8. VIEW 4: 석범·케어 가이드 (Child, Orders, Q&A & Specs)
+    // ---------------------------------------------------------
+    function renderCareView() {
+      const conditions = ['편안함', '건조함', '붉은기', '가려움'];
+      const cycleMeta = getCycleMeta(state.subscription.cycleId);
+
+      return `
+        <!-- Child Skin Check-in Card -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-base font-bold text-stone-900">${escapeHtml(withJosa(state.child.name, '이'))} · 피부 컨디션 기록</h1>
+              <p class="text-xs text-stone-500">${escapeHtml(state.child.ageText)} · ${escapeHtml(state.child.skinType)}</p>
+            </div>
+            <button
+              type="button"
+              onclick="openChildProfileModal()"
+              class="px-3 py-1.5 rounded-xl bg-cream hover:bg-stone-100 border border-stone-200 text-xs font-bold text-stone-700 cursor-pointer"
+            >
+              정보 수정
+            </button>
+          </div>
+
+          <div>
+            <span class="block text-xs font-semibold text-stone-700 mb-1.5">오늘 ${escapeHtml(withJosa(state.child.name, '이'))} 피부 상태 선택</span>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${conditions.map(cond => {
+                const active = state.child.lastSkinCondition === cond;
+                return `
+                  <button
+                    type="button"
+                    onclick="setSkinCondition('${cond}')"
+                    class="py-2 px-1 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      active
+                        ? 'bg-sage-600 text-white border-sage-600'
+                        : 'bg-cream text-stone-700 border-stone-200 hover:border-stone-300'
+                    }"
+                  >
+                    ${cond}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-cream border border-stone-200/60">
+            <div class="text-[11px] font-bold text-sage-700 mb-0.5">보호자 메모</div>
+            <p class="text-xs text-stone-700 leading-relaxed">${escapeHtml(state.child.skinNote)}</p>
+          </div>
+        </section>
+
+        <!-- Quick App Shortcuts: Orders, Cart & Reset -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-stone-900">구독·주문 바로가기</h2>
+            <span class="text-[11px] font-bold text-sage-700">${cycleMeta.label} · ${state.subscription.nextDeliveryDate}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onclick="openOrdersModal()"
+              class="p-3 rounded-2xl bg-cream hover:bg-stone-100 border border-stone-200 text-left cursor-pointer"
+            >
+              <div class="text-xs font-bold text-stone-900">주문 내역 (${state.orders.length}건)</div>
+              <div class="text-[11px] text-stone-500 mt-0.5">결제 및 배송 상태 보기 ▸</div>
+            </button>
+            <button
+              type="button"
+              onclick="openCartModal()"
+              class="p-3 rounded-2xl bg-sage-50 hover:bg-sage-100 border border-sage-200 text-left cursor-pointer"
+            >
+              <div class="text-xs font-bold text-sage-900">장바구니 (${state.cart.reduce((s, i) => s + i.qty, 0)})</div>
+              <div class="text-[11px] text-sage-700 mt-0.5">담은 상품 결제하기 ▸</div>
+            </button>
+          </div>
+          <div class="pt-1 flex justify-end">
+            <button
+              type="button"
+              onclick="resetDemoData()"
+              class="text-[11px] text-stone-400 hover:text-red-500 font-medium cursor-pointer"
+            >
+              초기 데모 데이터로 되돌리기
+            </button>
+          </div>
+        </section>
+
+        <!-- Parent Q&A directly addressing brand improvements -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft space-y-3">
+          <h2 class="text-sm font-bold text-stone-900">부모님들이 가장 많이 묻는 질문</h2>
+
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-2xl bg-sage-50/60 border border-sage-200/50 space-y-1">
+              <div class="font-bold text-stone-900">Q. 한방 원료면 자극적인 한약 냄새가 나지 않을까요?</div>
+              <p class="text-stone-700 leading-relaxed">
+                스플루는 인공향료를 쓰지 않고 시카(병풀)·감초·청도 감잎 초목 원물을 저온·무취 밸런스로 배합해, 온수에서도 자극적인 한약 냄새 대신 <strong>순수 풀잎 안개</strong>처럼 편안하게 다독입니다.
+              </p>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-cream border border-stone-200/60 space-y-1">
+              <div class="font-bold text-stone-900">Q. 수압에 필터가 터지거나 성분이 제대로 우러날까요?</div>
+              <p class="text-stone-700 leading-relaxed">
+                고밀도 스펀본드 PLA 생분해 부직포와 6줄 열 봉합선·방사형 물길 구조로 내구성을 높였고, 투명 트라이탄 하우징의 <strong>변색 인디케이터</strong>로 용출과 탈염소 상태를 눈으로 확인할 수 있습니다.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Condensed Engineering Specs Accordion -->
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/70 shadow-soft">
+          <button
+            type="button"
+            onclick="toggleEngineeringSpecs()"
+            class="w-full flex items-center justify-between text-left cursor-pointer"
+          >
+            <div>
+              <div class="text-sm font-bold text-stone-900">공학적 근거 보기 (후면 기술 스펙)</div>
+              <div class="text-[11px] text-stone-500">0.15mm 미세홀 · KDF-55 합금 · 140mm 하우징</div>
+            </div>
+            <span class="text-xs font-bold text-sage-700">
+              ${state.showEngineeringSpecs ? '접기 ▲' : '펼치기 ▼'}
+            </span>
+          </button>
+
+          ${state.showEngineeringSpecs ? `
+            <div class="mt-3 pt-3 border-t border-stone-100 space-y-2 text-xs text-stone-700 animate-pop-in">
+              <div class="flex justify-between py-1 border-b border-stone-50">
+                <span class="font-semibold text-stone-600">살수판 미세홀</span>
+                <span class="font-bold text-stone-900">0.15mm 초미세 홀 설계</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-stone-50">
+                <span class="font-semibold text-stone-600">여과·탈염소 소재</span>
+                <span class="font-bold text-stone-900">KDF-55 합금 + 고밀도 PLA 부직포</span>
+              </div>
+              <div class="flex justify-between py-1">
+                <span class="font-semibold text-stone-600">하우징 규격</span>
+                <span class="font-bold text-stone-900">140mm 투명 트라이탄 바디</span>
+              </div>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 9. Interactive Action Handlers & Modals
+    // ---------------------------------------------------------
+    function getBuddyEmoji(id) {
+      switch (id) {
+        case 'whale': return '🐳';
+        case 'rabbit': return '🐰';
+        case 'chick': return '🐥';
+        case 'dino':
+        default: return '🦕';
+      }
+    }
+
+    function tapAnimalBuddy() {
+      const buddy = ANIMAL_BUDDIES[state.child.buddyId] || ANIMAL_BUDDIES.dino;
+      state.waterSim.selectedBuddyTapCount += 1;
+      saveState();
+
+      const reactions = [
+        `“${buddy.greeting}”`,
+        `“말랑말랑 촉감 최고! 오늘도 ${withJosa(state.child.name, '와')} 함께 웃을 준비 완료!”`,
+        `“순수 풀잎 안개 속에서 ${withJosa(state.child.name, '와')} ${buddy.species} 친구가 반갑게 인사해요!”`
+      ];
+      const msg = reactions[state.waterSim.selectedBuddyTapCount % reactions.length];
+
+      const bubble = document.getElementById('buddySpeechBubble');
+      if (bubble) bubble.textContent = msg;
+      showToast(`${buddy.name}: 촉각 놀이 톡톡!`, getBuddyEmoji(buddy.id));
+    }
+
+    function openBuddyPickerModal() {
+      const html = `
+        <p class="text-xs text-stone-600 leading-relaxed">
+          식품등급 말랑 실리콘 엠보싱 설계로 아이 손끝에 쥐기 편한 동물 친구를 골라보세요.
+        </p>
+        <div class="space-y-2">
+          ${Object.values(ANIMAL_BUDDIES).map(b => {
+            const selected = state.child.buddyId === b.id;
+            return `
+              <button
+                type="button"
+                onclick="selectAnimalBuddy('${b.id}')"
+                class="w-full p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                  selected
+                    ? 'bg-sage-50 border-sage-600 ring-1 ring-sage-600'
+                    : 'bg-cream border-stone-200 hover:border-stone-300'
+                }"
+              >
+                <span class="text-3xl">${getBuddyEmoji(b.id)}</span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-bold text-stone-900">${b.name}</div>
+                  <div class="text-xs text-stone-600 mt-0.5">${b.tagline}</div>
+                </div>
+                ${selected ? '<span class="text-xs font-bold text-sage-700">선택됨</span>' : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      openModal('목욕 동물 친구 선택', html);
+    }
+
+    function selectAnimalBuddy(buddyId) {
+      if (!ANIMAL_BUDDIES[buddyId]) return;
+      state.child.buddyId = buddyId;
+      state.subscription.buddyId = buddyId;
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast(`목욕 친구가 ${ANIMAL_BUDDIES[buddyId].name}(으)로 변경되었어요!`, getBuddyEmoji(buddyId));
+    }
+
+    function openFilterProofModal() {
+      const html = `
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div class="p-3.5 rounded-2xl bg-sage-50 border border-sage-200/70 space-y-1">
+            <div class="font-bold text-sage-900">1. 고밀도 스펀본드 PLA 생분해 부직포</div>
+            <p class="text-stone-700">
+              일반 티백보다 인장강도가 높은 고밀도 PLA 부직포와 6줄 세로 열 봉합선으로 가정용 최고 수압에서도 터짐이나 쏠림 없이 안전합니다.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream border border-stone-200/80 space-y-1">
+            <div class="font-bold text-stone-900">2. 투명 트라이탄 용출·탈염소 인디케이터</div>
+            <p class="text-stone-700">
+              물이 티백 바깥에서 안쪽으로 강제 통과하며 우러나는 상태와 잔류염소 저감 여부를 측면 변색 라벨로 부모님이 직접 눈으로 확인할 수 있습니다.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-apricot-50 border border-apricot-200/70 space-y-1">
+            <div class="font-bold text-stone-900">3. 무향·무취 순수 초목(草木) 밸런스</div>
+            <p class="text-stone-700">
+              시카(병풀)·감초·청도 감잎 초목 원물을 저온 건조 배합해 온수에서도 강한 한약 냄새 없이 순한 풀잎 안개처럼 다독입니다.
+            </p>
+          </div>
+        </div>
+      `;
+      openModal('필터 용출 & 내구성 검증 원리', html);
+    }
+
+    function toggleWaterFlow() {
+      state.waterSim.flowActive = !state.waterSim.flowActive;
+      saveState();
+      renderCurrentView();
+      showToast(
+        state.waterSim.flowActive ? '온수 켜짐 · 인디케이터 초록빛 활성화' : '온수 꺼짐 · 대기 상태 전환',
+        state.waterSim.flowActive ? '🚿' : '💧'
+      );
+    }
+
+    function updateWaterTemp(val) {
+      state.waterSim.tempC = Number(val);
+      saveState();
+      renderCurrentView();
+    }
+
+    function updateWaterPressure(val) {
+      state.waterSim.pressurePct = Number(val);
+      saveState();
+      renderCurrentView();
+    }
+
+    // Guided 3-Step Bath Ritual Handlers
+    function startGuidedRitual() {
+      state.ritual.isRunning = true;
+      state.ritual.step = 1;
+      saveState();
+      renderCurrentView();
+      showToast('오늘의 3단계 목욕 리추얼을 시작합니다!', '🛁');
+    }
+
+    function cancelGuidedRitual() {
+      stopPlayTimer();
+      state.ritual.isRunning = false;
+      saveState();
+      renderCurrentView();
+    }
+
+    function toggleStep1Checked(checked) {
+      state.ritual.step1Checked = Boolean(checked);
+      saveState();
+    }
+
+    function goToRitualStep(step) {
+      if (step !== 2) stopPlayTimer();
+      state.ritual.step = step;
+      saveState();
+      renderCurrentView();
+    }
+
+    function togglePlayTimer() {
+      if (state.ritual.step2TimerRunning) {
+        stopPlayTimer();
+        renderCurrentView();
+        return;
+      }
+
+      if (state.ritual.step2SecondsLeft <= 0) {
+        state.ritual.step2SecondsLeft = 45;
+      }
+      state.ritual.step2TimerRunning = true;
+      saveState();
+      renderCurrentView();
+
+      if (timerIntervalId) clearInterval(timerIntervalId);
+      timerIntervalId = setInterval(() => {
+        if (!state.ritual.step2TimerRunning) {
+          stopPlayTimer();
+          return;
+        }
+        state.ritual.step2SecondsLeft = Math.max(0, state.ritual.step2SecondsLeft - 1);
+        if (state.ritual.step2SecondsLeft === 0) {
+          stopPlayTimer();
+          showToast('동물 친구와 즐거운 놀이 시간 완료!', '🧸');
+        }
+        saveState();
+        if (state.currentTab === 'home') renderCurrentView();
+      }, 1000);
+    }
+
+    function stopPlayTimer() {
+      state.ritual.step2TimerRunning = false;
+      if (timerIntervalId) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+    }
+
+    function selectRitualSticker(stickerId) {
+      state.ritual.step3StickerPicked = stickerId;
+      saveState();
+      renderCurrentView();
+    }
+
+    function completeGuidedRitual() {
+      stopPlayTimer();
+      const picked = state.ritual.step3StickerPicked || 'mist';
+      const stMeta = STICKER_TYPES.find(s => s.id === picked) || STICKER_TYPES[0];
+      const buddy = ANIMAL_BUDDIES[state.child.buddyId] || ANIMAL_BUDDIES.dino;
+
+      const nextEmptyDay = state.stickerBoard.days.find(d => !d.done);
+      const targetDay = nextEmptyDay || state.stickerBoard.days[state.stickerBoard.days.length - 1];
+
+      targetDay.done = true;
+      targetDay.sticker = picked;
+      if (!targetDay.note) {
+        targetDay.note = `${withJosa(state.child.name, '이가')} ${buddy.name}와 ${stMeta.label} 목욕 리추얼 완료!`;
+      }
+      state.stickerBoard.selectedDay = targetDay.day;
+
+      state.ritual.completedTodayCount += 1;
+      state.ritual.daysUntilNewHerbBag = Math.max(1, state.ritual.daysUntilNewHerbBag - 1);
+      state.ritual.isRunning = false;
+      state.ritual.step = 1;
+
+      saveState();
+      renderCurrentView();
+      showToast(`${withJosa(state.child.name, '의')} ${targetDay.day}일차에 [${stMeta.label}] 스티커 기록!`, stMeta.emoji);
+    }
+
+    // Sticker Board Handlers
+    function selectStickerDay(dayNum) {
+      state.stickerBoard.selectedDay = Number(dayNum);
+      saveState();
+      renderCurrentView();
+    }
+
+    function assignStickerToDay(dayNum, stickerId) {
+      const dayObj = state.stickerBoard.days.find(d => d.day === Number(dayNum));
+      const stMeta = STICKER_TYPES.find(s => s.id === stickerId) || STICKER_TYPES[0];
+      const buddy = ANIMAL_BUDDIES[state.child.buddyId] || ANIMAL_BUDDIES.dino;
+      if (!dayObj) return;
+
+      dayObj.sticker = stickerId;
+      dayObj.done = true;
+      if (!dayObj.note) {
+        dayObj.note = `${dayNum}일차 · ${withJosa(state.child.name, '이가')} ${buddy.name}와 [${stMeta.label}] 목욕 완료`;
+      }
+      state.stickerBoard.selectedDay = dayObj.day;
+      saveState();
+      renderCurrentView();
+      showToast(`${dayNum}일차에 [${stMeta.label}] 스티커를 붙였어요!`, stMeta.emoji);
+    }
+
+    function updateDayNote(dayNum, noteText) {
+      const dayObj = state.stickerBoard.days.find(d => d.day === Number(dayNum));
+      if (!dayObj) return;
+      dayObj.note = String(noteText || '').trim();
+      saveState();
+      showToast(`${dayNum}일차 목욕 메모가 저장되었어요`, '📝');
+    }
+
+    function renewHerbBagCycle() {
+      const buddy = ANIMAL_BUDDIES[state.child.buddyId] || ANIMAL_BUDDIES.dino;
+      state.stickerBoard.days = Array.from({ length: 14 }, (_, idx) => ({
+        day: idx + 1,
+        sticker: null,
+        note: '',
+        done: false
+      }));
+      state.stickerBoard.selectedDay = 1;
+      state.ritual.daysUntilNewHerbBag = 14;
+      saveState();
+      renderCurrentView();
+      showToast(`${buddy.species} 친구에게 새 초목 밥 교체 완료! 새 2주 시작 🌿`, '🌿');
+    }
+
+    // Subscription, Cart & Checkout Handlers
+    function selectSubscriptionCycle(cycleId) {
+      const cyc = getCycleMeta(cycleId);
+      state.subscription.cycleId = cyc.id;
+      state.subscription.nextDeliveryDate = computeNextDeliveryDate(cyc.weeks);
+      state.cart.forEach(item => {
+        item.cycleId = cyc.id;
+      });
+      saveState();
+      renderCurrentView();
+      showToast(`구독주기가 [${cyc.label}](으)로 설정되었어요`, '📅');
+    }
+
+    function addToCart(productId) {
+      const prod = SHOP_PRODUCTS[productId];
+      if (!prod) return;
+
+      const existing = state.cart.find(
+        item => item.productId === productId && item.cycleId === state.subscription.cycleId && item.buddyId === state.subscription.buddyId
+      );
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({
+          productId,
+          qty: 1,
+          cycleId: state.subscription.cycleId,
+          buddyId: state.subscription.buddyId
+        });
+      }
+
+      saveState();
+      renderCurrentView();
+      showToast(`[${prod.name}] 장바구니에 담았어요`, '🛍️');
+    }
+
+    function buyNowSingle(productId) {
+      const prod = SHOP_PRODUCTS[productId];
+      if (!prod) return;
+      state.subscription.planType = productId;
+      saveState();
+      openCheckoutModal([{
+        productId,
+        qty: 1,
+        cycleId: state.subscription.cycleId,
+        buddyId: state.subscription.buddyId
+      }], 'direct');
+    }
+
+    function openCartModal() {
+      const totalAmount = state.cart.reduce((sum, item) => {
+        const p = SHOP_PRODUCTS[item.productId] || SHOP_PRODUCTS.sub_2m;
+        return sum + p.price * item.qty;
+      }, 0);
+
+      const itemsHtml = state.cart.length === 0
+        ? `<div class="py-8 text-center text-xs text-stone-500">장바구니가 비어 있어요. 구독·구매 탭에서 상품을 담아보세요.</div>`
+        : state.cart.map((item, idx) => {
+            const p = SHOP_PRODUCTS[item.productId] || SHOP_PRODUCTS.sub_2m;
+            const cyc = getCycleMeta(item.cycleId);
+            const buddy = ANIMAL_BUDDIES[item.buddyId] || ANIMAL_BUDDIES.dino;
+            return `
+              <div class="p-3 rounded-2xl bg-cream border border-stone-200/80 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-bold text-stone-900">${p.name}</div>
+                    <div class="text-[11px] text-stone-500 mt-0.5">${cyc.label} · ${buddy.name}</div>
+                  </div>
+                  <span class="text-xs font-bold text-stone-900">₩${(p.price * item.qty).toLocaleString()}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div class="inline-flex items-center gap-2 bg-white border border-stone-200 rounded-xl px-2 py-1">
+                    <button type="button" onclick="updateCartItemQty(${idx}, -1)" class="w-5 h-5 text-xs font-bold text-stone-600 cursor-pointer">-</button>
+                    <span class="text-xs font-bold text-stone-900 px-1">${item.qty}</span>
+                    <button type="button" onclick="updateCartItemQty(${idx}, 1)" class="w-5 h-5 text-xs font-bold text-stone-600 cursor-pointer">+</button>
+                  </div>
+                  <button type="button" onclick="updateCartItemQty(${idx}, -${item.qty})" class="text-[11px] text-stone-400 hover:text-red-500 cursor-pointer">삭제</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      const html = `
+        <div class="space-y-3">
+          ${itemsHtml}
+          ${state.cart.length > 0 ? `
+            <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-sm font-bold text-stone-900">
+              <span>총 결제 예정 금액</span>
+              <span class="text-sage-700">₩${totalAmount.toLocaleString()}</span>
+            </div>
+            <button
+              type="button"
+              onclick="openCheckoutModal(state.cart, 'cart')"
+              class="w-full py-3 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-xs cursor-pointer"
+            >
+              장바구니 상품 주문하기 (₩${totalAmount.toLocaleString()})
+            </button>
+          ` : ''}
+        </div>
+      `;
+      openModal('장바구니', html);
+    }
+
+    function updateCartItemQty(idx, delta) {
+      if (!state.cart[idx]) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) {
+        state.cart.splice(idx, 1);
+      }
+      saveState();
+      renderCurrentView();
+      openCartModal();
+    }
+
+    function openCheckoutModal(items, source = 'cart') {
+      pendingCheckoutItems = items.map(i => ({ ...i }));
+      pendingCheckoutSource = source;
+      const totalAmount = pendingCheckoutItems.reduce((sum, item) => {
+        const p = SHOP_PRODUCTS[item.productId] || SHOP_PRODUCTS.sub_2m;
+        return sum + p.price * item.qty;
+      }, 0);
+
+      const summaryList = pendingCheckoutItems.map(item => {
+        const p = SHOP_PRODUCTS[item.productId] || SHOP_PRODUCTS.sub_2m;
+        const cyc = getCycleMeta(item.cycleId);
+        return `
+          <div class="flex justify-between text-xs text-stone-700">
+            <span>${p.name} (${cyc.label}) × ${item.qty}</span>
+            <span class="font-bold">₩${(p.price * item.qty).toLocaleString()}</span>
+          </div>
+        `;
+      }).join('');
+
+      const html = `
+        <div class="space-y-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-cream border border-stone-200/80 space-y-1.5">
+            <div class="font-bold text-stone-900 mb-1">수령 대상: ${escapeHtml(withJosa(state.child.name, '이'))} 가정</div>
+            ${summaryList}
+            <div class="flex justify-between pt-2 border-t border-stone-200/70 text-sm font-bold text-sage-800">
+              <span>최종 결제 금액</span>
+              <span>₩${totalAmount.toLocaleString()}</span>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-stone-700 mb-1">배송 메모 (선택)</label>
+            <input
+              id="checkoutMemoInput"
+              type="text"
+              value="${escapeAttr(`${withJosa(state.child.name, '이')} 낮잠 시간 피해서 문 앞에 놓아주세요`)}"
+              class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-cream text-stone-900"
+            />
+          </div>
+          <button
+            type="button"
+            onclick="confirmOrderCheckout()"
+            class="w-full py-3 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold cursor-pointer"
+          >
+            결제 및 구독 확정하기
+          </button>
+        </div>
+      `;
+      openModal('주문 결제 확인', html);
+    }
+
+    function confirmOrderCheckout() {
+      if (!pendingCheckoutItems || pendingCheckoutItems.length === 0) return;
+      const totalAmount = pendingCheckoutItems.reduce((sum, item) => {
+        const p = SHOP_PRODUCTS[item.productId] || SHOP_PRODUCTS.sub_2m;
+        return sum + p.price * item.qty;
+      }, 0);
+
+      const first = pendingCheckoutItems[0];
+      const firstProd = SHOP_PRODUCTS[first.productId] || SHOP_PRODUCTS.sub_2m;
+      const cyc = getCycleMeta(first.cycleId);
+      const buddy = ANIMAL_BUDDIES[first.buddyId] || ANIMAL_BUDDIES.dino;
+
+      const orderTitle = pendingCheckoutItems.length > 1
+        ? `${firstProd.name} 외 ${pendingCheckoutItems.length - 1}건`
+        : `${firstProd.name} (${buddy.name})`;
+
+      state.orders.unshift({
+        id: `SPLU-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        date: '2026-12-04',
+        title: orderTitle,
+        cycleLabel: `${cyc.label} 연동`,
+        total: totalAmount,
+        status: '결제 완료 · 순수 초목 필터 준비 중'
+      });
+
+      state.subscription.active = true;
+      state.subscription.paused = false;
+      state.subscription.planType = first.productId;
+      state.subscription.cycleId = first.cycleId;
+      state.subscription.buddyId = first.buddyId;
+      state.child.buddyId = first.buddyId;
+      state.subscription.nextDeliveryDate = computeNextDeliveryDate(cyc.weeks);
+
+      if (pendingCheckoutSource === 'cart') {
+        state.cart = [];
+      }
+      pendingCheckoutItems = [];
+
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast(`${withJosa(state.child.name, '이')} 스플루 주문이 완료되었어요!`, '🌿');
+    }
+
+    function openOrdersModal() {
+      const html = `
+        <div class="space-y-2.5 text-xs">
+          ${state.orders.length === 0
+            ? '<p class="text-center text-stone-500 py-6">아직 주문 내역이 없습니다.</p>'
+            : state.orders.map(o => `
+                <div class="p-3.5 rounded-2xl bg-cream border border-stone-200/80 space-y-1">
+                  <div class="flex items-center justify-between text-[11px] text-stone-400">
+                    <span>${escapeHtml(o.id)}</span>
+                    <span>${escapeHtml(o.date)}</span>
+                  </div>
+                  <div class="font-bold text-stone-900">${escapeHtml(o.title)}</div>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 font-bold text-[10px]">${escapeHtml(o.status)}</span>
+                    <span class="font-bold text-stone-900">₩${Number(o.total).toLocaleString()}</span>
+                  </div>
+                </div>
+              `).join('')
+          }
+        </div>
+      `;
+      openModal('주문 · 구독 결제 내역', html);
+    }
+
+    function selectSubBuddy(buddyId) {
+      if (!ANIMAL_BUDDIES[buddyId]) return;
+      state.subscription.buddyId = buddyId;
+      state.child.buddyId = buddyId;
+      state.cart.forEach(item => {
+        item.buddyId = buddyId;
+      });
+      saveState();
+      renderCurrentView();
+      showToast(`배송 동물 친구가 ${ANIMAL_BUDDIES[buddyId].name}(으)로 맞춰졌어요`, getBuddyEmoji(buddyId));
+    }
+
+    function togglePauseSubscription() {
+      state.subscription.paused = !state.subscription.paused;
+      saveState();
+      renderCurrentView();
+      showToast(
+        state.subscription.paused ? '정기 구독 배송이 일시정지되었어요' : '정기 구독 배송이 재개되었어요!',
+        '🍃'
+      );
+    }
+
+    // Care Guide & Profile Handlers
+    function setSkinCondition(cond) {
+      state.child.lastSkinCondition = cond;
+      const particle = cond === '붉은기' ? '로' : '으로';
+      state.child.skinNote = `${withJosa(state.child.name, '의')} 오늘 피부 상태가 ‘${cond}’${particle} 기록되었습니다.`;
+      saveState();
+      renderCurrentView();
+      showToast(`오늘 피부 상태: ${cond} 기록됨`, '💛');
+    }
+
+    function toggleEngineeringSpecs() {
+      state.showEngineeringSpecs = !state.showEngineeringSpecs;
+      saveState();
+      renderCurrentView();
+    }
+
+    function openChildProfileModal() {
+      const html = `
+        <div class="space-y-3 text-xs">
+          <div>
+            <label for="childNameInput" class="block font-bold text-stone-800 mb-1">아이 이름</label>
+            <input
+              id="childNameInput"
+              type="text"
+              value="${escapeAttr(state.child.name)}"
+              class="w-full px-3 py-2.5 rounded-xl border border-stone-200 bg-cream text-stone-900 font-semibold"
+            />
+          </div>
+          <div>
+            <label for="childAgeInput" class="block font-bold text-stone-800 mb-1">아이 연령</label>
+            <input
+              id="childAgeInput"
+              type="text"
+              value="${escapeAttr(state.child.ageText)}"
+              class="w-full px-3 py-2.5 rounded-xl border border-stone-200 bg-cream text-stone-900"
+            />
+          </div>
+          <div>
+            <label for="childSkinInput" class="block font-bold text-stone-800 mb-1">피부 타입</label>
+            <select
+              id="childSkinInput"
+              class="w-full px-3 py-2.5 rounded-xl border border-stone-200 bg-cream text-stone-900"
+            >
+              <option value="민감·아토피 케어" ${state.child.skinType === '민감·아토피 케어' ? 'selected' : ''}>민감·아토피 케어</option>
+              <option value="건성·보습 집중 케어" ${state.child.skinType === '건성·보습 집중 케어' ? 'selected' : ''}>건성·보습 집중 케어</option>
+              <option value="영유아 순한 데일리 케어" ${state.child.skinType === '영유아 순한 데일리 케어' ? 'selected' : ''}>영유아 순한 데일리 케어</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            onclick="saveChildProfile()"
+            class="w-full py-3 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold cursor-pointer"
+          >
+            프로필 저장하기
+          </button>
+        </div>
+      `;
+      openModal('아이 프로필 설정', html);
+    }
+
+    function saveChildProfile() {
+      const nameEl = document.getElementById('childNameInput');
+      const ageEl = document.getElementById('childAgeInput');
+      const skinEl = document.getElementById('childSkinInput');
+      if (!nameEl || !ageEl || !skinEl) return;
+
+      const trimmedName = nameEl.value.trim();
+      if (trimmedName) state.child.name = trimmedName;
+      if (ageEl.value.trim()) state.child.ageText = ageEl.value.trim();
+      state.child.skinType = skinEl.value;
+
+      saveState();
+      closeModal();
+      renderCurrentView();
+      showToast(`${withJosa(state.child.name, '의')} 프로필이 업데이트되었어요!`, '💛');
+    }
+
+    function resetDemoData() {
+      stopPlayTimer();
+      state = cloneObj(DEFAULT_STATE);
+      saveState();
+      setDisplayMode(state.displayMode);
+      navigateTo('home');
+      showToast('초기 데모 상태로 복원되었어요', '🌿');
+    }
+
+    // ---------------------------------------------------------
+    // 10. Bootstrapping
+    // ---------------------------------------------------------
+    function initApp() {
+      setDisplayMode(state.displayMode || 'frame');
+      navigateTo(state.currentTab || 'home');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
